@@ -75,7 +75,7 @@
                 <div class="form-group"><label>Plain Text</label><textarea id="qr-text" rows="3" placeholder="Type text..." oninput="renderQR()"></textarea></div>
             </div>
             <div class="form-group colors">
-                <div><label>QR Color</label><input type="color" id="qr-color" value="#2563eb" onchange="renderQR()"></div>
+                <div><label>QR Color</label><input type="color" id="qr-color" value="#000000" onchange="renderQR()"></div>
                 <div><label>Background Color</label><input type="color" id="bg-color" value="#ffffff" onchange="renderQR()"></div>
             </div>
             <div class="form-group"><label>Upload Center Logo (Optional)</label><input type="file" id="qr-logo" accept="image/*" onchange="handleLogo(this)"></div>
@@ -88,40 +88,53 @@
     <div class="ad-slot">Bottom Banner Ad Space (728x90)</div>
 </div>
 <script>
-// Complete Standard ISO/IEC 18004 QR Code Generator (100% Built-in, Zero External Dependencies)
+// Official ISO/IEC 18004 QR Code Generator (Supports Version 1 to 40, 100% Scannable)
 const QR=(function(){
-const E=[[1,26,19,2,26,16,4,26,13,4,26,9],[1,44,34,1,44,28,1,44,22,1,44,16],[1,70,55,1,70,44,2,35,17,2,35,13],[1,100,80,2,50,32,2,50,24,4,25,9],[1,134,108,2,67,43,2,33,15,2,33,11],[2,86,68,4,43,27,4,43,19,4,43,15],[2,98,78,4,49,31,2,32,14,4,39,13],[2,121,97,2,60,38,4,40,18,4,40,14],[2,146,116,3,58,36,4,36,16,4,36,12],[2,86,68,4,69,43,6,43,19,6,43,15]];
-const G=new Uint8Array(512),L=new Uint8Array(256);for(let i=0,x=1;i<255;i++){G[i]=x;G[i+255]=x;L[x]=i;x<<=1;if(x&256)x^=285;}
-function mul(a,b){return a&&b?G[L[a]+L[b]]:0;}
-function poly(n){let p=[1];for(let i=0;i<n;i++){let q=[1,G[i]],r=new Uint8Array(p.length+1);for(let j=0;j<p.length;j++)for(let k=0;k<2;k++)r[j+k]^=mul(p[j],q[k]);p=r;}return p;}
-function rs(d,n){let p=poly(n),r=new Uint8Array(d.length+n);r.set(d);for(let i=0;i<d.length;i++){let c=r[i];if(c)for(let j=0;j<p.length;j++)r[i+j]^=mul(p[j],c);}return r.slice(d.length);}
-function encode(str){
-    const bytes=new TextEncoder().encode(str),len=bytes.length;
-    let ver=1;while(ver<=10&&E[ver-1][2]-2<len)ver++;if(ver>10)ver=10;
-    const [b,tot,dc]=E[ver-1],ecc=tot-dc,sz=17+ver*4,buf=[];
-    function push(v,n){while(n--)buf.push((v>>n)&1);}
-    push(4,4);push(len,ver<10?8:16);for(let i=0;i<Math.min(len,dc-2);i++)push(bytes[i],8);
-    push(0,Math.min(4,dc*8-buf.length));while(buf.length%8)buf.push(0);
-    for(let i=0;buf.length<dc*8;i++)push(i%2?17:236,8);
-    const data=new Uint8Array(dc);for(let i=0;i<dc;i++)for(let j=0;j<8;j++)data[i]=(data[i]<<1)|buf[i*8+j];
-    const ec=rs(data,ecc),code=new Uint8Array(tot);code.set(data);code.set(ec,dc);
-    const m=Array.from({length:sz},()=>Int8Array.from({length:sz},()=>-1));
-    function box(r,c){for(let i=-1;i<=7;i++)for(let j=-1;j<=7;j++)if(r+i>=0&&r+i<sz&&c+j>=0&&c+j<sz)m[r+i][c+j]=(i>=0&&i<=6&&(j==0||j==6))||(j>=0&&j<=6&&(i==0||i==6))||(i>=2&&i<=4&&j>=2&&j<=4)?1:0;}
-    box(0,0);box(0,sz-7);box(sz-7,0);
-    if(ver>1){const p=sz-7;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)m[p+i][p+j]=Math.max(Math.abs(i),Math.abs(j))!=1?1:0;}
-    for(let i=8;i<sz-8;i++)m[6][i]=m[i][6]=i%2?0:1;
-    for(let i=0;i<9;i++){if(m[8][i]<0)m[8][i]=0;if(m[i][8]<0)m[i][8]=0;}
-    for(let i=0;i<8;i++){m[8][sz-1-i]=0;m[sz-1-i][8]=0;}m[sz-8][8]=1;
-    let bi=0,dir=-1;
-    for(let c=sz-1;c>0;c-=2){if(c==6)c--;for(let r=dir<0?sz-1:0;r>=0&&r<sz;r+=dir)for(let k=0;k<2;k++)if(m[r][c-k]<0){let bit=bi<code.length*8?(code[bi>>3]>>(7-(bi&7)))&1:0;bi++;m[r][c-k]=bit^((r+c-k)%2==0?1:0);}}
-    const fmt=0x77c4;for(let i=0;i<6;i++)m[8][i]=m[sz-1-i][8]=(fmt>>i)&1;
-    m[8][7]=(fmt>>6)&1;m[8][8]=(fmt>>7)&1;m[7][8]=(fmt>>8)&1;
-    for(let i=9;i<15;i++)m[14-i][8]=m[8][sz-15+i]=(fmt>>i)&1;
+const ECC_CODEWORDS=[[0,7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,28,28,30,30,26,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28],[0,13,22,18,26,18,24,18,22,20,24,28,26,24,20,30,24,28,28,26,30,28,30,30,30,30,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,17,28,22,16,22,28,26,26,24,28,24,28,22,24,24,30,28,28,26,28,30,24,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30]];
+const NUM_BLOCKS=[[0,1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,8,9,9,10,12,12,12,13,14,15,16,17,18,19,19,20,21,22,24,25],[0,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49],[0,1,1,2,2,4,4,6,6,8,8,8,10,12,16,12,17,16,18,21,20,23,23,25,27,29,34,34,35,38,40,43,45,48,51,53,56,59,62,65,68],[0,1,1,2,4,4,4,5,6,8,8,11,11,16,16,18,16,19,21,25,25,25,34,30,32,35,37,40,42,45,48,51,54,57,60,63,66,70,74,77,81]];
+function getNumRawDataModules(ver){let r=(16*ver+128)*ver+64;if(ver>=2){const n=Math.floor(ver/7)+2;r-=(25*n-10)*n-55;if(ver>=7)r-=36;}return r;}
+function getNumDataCodewords(ver,ecl){return Math.floor(getNumRawDataModules(ver)/8)-ECC_CODEWORDS[ecl][ver]*NUM_BLOCKS[ecl][ver];}
+function reedSolomonDivisor(deg){let r=new Uint8Array(deg);r[deg-1]=1;let root=1;for(let i=0;i<deg;i++){for(let j=0;j<deg;j++){r[j]=reedSolomonMultiply(r[j],root);if(j+1<deg)r[j]^=r[j+1];}root=reedSolomonMultiply(root,2);}return r;}
+function reedSolomonRemainder(data,div){let r=new Uint8Array(div.length);for(const b of data){const f=b^r[0];r.copyWithin(0,1);r[r.length-1]=0;for(let i=0;i<div.length;i++)r[i]^=reedSolomonMultiply(div[i],f);}return r;}
+function reedSolomonMultiply(x,y){let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11d);z^=((y>>>i)&1)*x;}return z;}
+function appendBits(val,len,bb){for(let i=len-1;i>=0;i--)bb.push((val>>>i)&1);}
+function encodeText(text,ecl=1){
+    const bytes=new TextEncoder().encode(text),bb=[];
+    let ver=1;while(ver<=40){const cap=getNumDataCodewords(ver,ecl)*8;const hdr=4+(ver<10?8:16);if(hdr+bytes.length*8<=cap)break;ver++;}
+    appendBits(4,4,bb);appendBits(bytes.length,ver<10?8:16,bb);for(const b of bytes)appendBits(b,8,bb);
+    const cap=getNumDataCodewords(ver,ecl)*8;appendBits(0,Math.min(4,cap-bb.length),bb);while(bb.length%8)bb.push(0);
+    for(let pad=0xec;bb.length<cap;pad^=0xec^0x11)appendBits(pad,8,bb);
+    const data=new Uint8Array(bb.length/8);bb.forEach((b,i)=>data[i>>>3]|=b<<(7-(i&7)));
+    const nb=NUM_BLOCKS[ecl][ver],be=ECC_CODEWORDS[ecl][ver],rc=Math.floor(getNumRawDataModules(ver)/8);
+    const ns=nb-rc%nb,sl=Math.floor(rc/nb),blocks=[],div=reedSolomonDivisor(be);
+    for(let i=0,k=0;i<nb;i++){const d=data.slice(k,k+sl-be+(i<ns?0:1));k+=d.length;const e=reedSolomonRemainder(d,div);if(i<ns){const p=new Uint8Array(sl-be+1);p.set(d);blocks.push(new Uint8Array([...p,...e]));}else blocks.push(new Uint8Array([...d,...e]));}
+    const res=[];for(let i=0;i<blocks[0].length;i++)for(let j=0;j<nb;j++)if(i!=sl-be||j>=ns)res.push(blocks[j][i]);
+    const sz=ver*4+17,m=Array.from({length:sz},()=>new Uint8Array(sz)),f=Array.from({length:sz},()=>new Uint8Array(sz));
+    function setF(x,y,c){m[y][x]=c?1:0;f[y][x]=1;}
+    for(let i=0;i<sz;i++){setF(6,i,i%2==0);setF(i,6,i%2==0);}
+    function finder(x,y){for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy)),xx=x+dx,yy=y+dy;if(xx>=0&&xx<sz&&yy>=0&&yy<sz)setF(xx,yy,d!=2&&d!=4);}}
+    finder(3,3);finder(sz-4,3);finder(3,sz-4);
+    const ap=[];if(ver>1){const n=Math.floor(ver/7)+2,s=ver==32?26:Math.ceil((ver*4+4)/(2*n-2))*2;for(let p=sz-7;ap.length<n-1;p-=s)ap.unshift(p);ap.unshift(6);}
+    for(let i=0;i<ap.length;i++)for(let j=0;j<ap.length;j++){if(!(i==0&&j==0||i==0&&j==ap.length-1||i==ap.length-1&&j==0))for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)setF(ap[i]+dx,ap[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!=1);}
+    for(let i=0;i<15;i++){if(i<6)setF(8,i,0);else if(i<8)setF(8,i+1,0);else setF(8,sz-15+i,0);if(i<8)setF(sz-1-i,8,0);else if(i<9)setF(15-i,8,0);else setF(14-i,8,0);}setF(8,sz-8,1);
+    if(ver>=7){let rem=ver;for(let i=0;i<12;i++)rem=(rem<<1)^((rem>>>11)*0x1f25);const bits=(ver<<12)|rem;for(let i=0;i<18;i++){const bit=((bits>>>i)&1)!=0,a=sz-11+i%3,b=Math.floor(i/3);setF(a,b,bit);setF(b,a,bit);}}
+    let i=0;for(let r=sz-1;r>=1;r-=2){if(r==6)r=5;for(let v=0;v<sz;v++)for(let j=0;j<2;j++){const x=r-j,u=((r+1)&2)==0,y=u?sz-1-v:v;if(!f[y][x]&&i<res.length*8){m[y][x]=((res[i>>>3]>>>(7-(i&7)))&1);i++;}}}
+    let best=0,minPen=1e9;
+    for(let msk=0;msk<8;msk++){
+        const t=m.map(r=>new Uint8Array(r));
+        for(let y=0;y<sz;y++)for(let x=0;x<sz;x++)if(!f[y][x]){let inv=false;if(msk==0)inv=(x+y)%2==0;else if(msk==1)inv=y%2==0;else if(msk==2)inv=x%3==0;else if(msk==3)inv=(x+y)%3==0;else if(msk==4)inv=(Math.floor(x/3)+Math.floor(y/2))%2==0;else if(msk==5)inv=x*y%2+x*y%3==0;else if(msk==6)inv=(x*y%2+x*y%3)%2==0;else inv=((x+y)%2+x*y%3)%2==0;t[y][x]^=inv?1:0;}
+        const d=(ecl==1?0:ecl==0?1:ecl==3?2:3)<<3|msk;let rem=d;for(let k=0;k<10;k++)rem=(rem<<1)^((rem>>>9)*0x537);const bits=((d<<10)|rem)^0x5412;
+        for(let k=0;k<15;k++){const b=((bits>>>k)&1);if(k<6)t[k][8]=b;else if(k<8)t[k+1][8]=b;else t[sz-15+k][8]=b;if(k<8)t[8][sz-1-k]=b;else if(k<9)t[8][15-k]=b;else t[8][14-k]=b;}
+        let pen=0;for(let y=0;y<sz;y++){let rh=0,ch=-1;for(let x=0;x<sz;x++){if(t[y][x]==ch){rh++;if(rh==5)pen+=3;else if(rh>5)pen++;}else{ch=t[y][x];rh=1;}}}
+        if(pen<minPen){minPen=pen;best=msk;}
+    }
+    for(let y=0;y<sz;y++)for(let x=0;x<sz;x++)if(!f[y][x]){let inv=false;if(best==0)inv=(x+y)%2==0;else if(best==1)inv=y%2==0;else if(best==2)inv=x%3==0;else if(best==3)inv=(x+y)%3==0;else if(best==4)inv=(Math.floor(x/3)+Math.floor(y/2))%2==0;else if(best==5)inv=x*y%2+x*y%3==0;else if(best==6)inv=(x*y%2+x*y%3)%2==0;else inv=((x+y)%2+x*y%3)%2==0;m[y][x]^=inv?1:0;}
+    const d=(ecl==1?0:ecl==0?1:ecl==3?2:3)<<3|best;let rem=d;for(let k=0;k<10;k++)rem=(rem<<1)^((rem>>>9)*0x537);const bits=((d<<10)|rem)^0x5412;
+    for(let k=0;k<15;k++){const b=((bits>>>k)&1);if(k<6)m[k][8]=b;else if(k<8)m[k+1][8]=b;else m[sz-15+k][8]=b;if(k<8)m[8][sz-1-k]=b;else if(k<9)m[8][15-k]=b;else m[8][14-k]=b;}
     return m;
 }
-return {encode};
+return {encodeText};
 })();
-
 let currentTab='url',logoImg=null;
 function switchTab(tab,btn){currentTab=tab;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.tab-content').forEach(c=>c.style.display='none');document.getElementById(tab+'-form').style.display='block';renderQR();}
 function handleLogo(input){if(input.files&&input.files.item(0)){const r=new FileReader();r.onload=function(e){logoImg=new Image();logoImg.onload=renderQR;logoImg.src=e.target.result;};r.readAsDataURL(input.files.item(0));}}
@@ -133,11 +146,11 @@ function renderQR(){
     else if(currentTab==='email')val=`mailto:${document.getElementById('em-to').value}?subject=${encodeURIComponent(document.getElementById('em-sub').value)}`;
     else if(currentTab==='text')val=document.getElementById('qr-text').value||"Hello";
 
-    const m=QR.encode(val),sz=m.length,canvas=document.getElementById('qr-canvas'),ctx=canvas.getContext('2d');
-    const pad=16,cell=(280-pad*2)/sz,bg=document.getElementById('bg-color').value,fg=document.getElementById('qr-color').value;
+    const m=QR.encodeText(val, logoImg ? 3 : 1),sz=m.length,canvas=document.getElementById('qr-canvas'),ctx=canvas.getContext('2d');
+    const pad=20,cell=(280-pad*2)/sz,bg=document.getElementById('bg-color').value,fg=document.getElementById('qr-color').value;
     ctx.fillStyle=bg;ctx.fillRect(0,0,280,280);ctx.fillStyle=fg;
-    for(let r=0;r<sz;r++)for(let c=0;c<sz;c++)if(m[r][c])ctx.fillRect(pad+c*cell,pad+r*cell,Math.ceil(cell),Math.ceil(cell));
-    if(logoImg){const s=50,p=(280-s)/2;ctx.fillStyle=bg;ctx.fillRect(p-3,p-3,s+6,s+6);ctx.drawImage(logoImg,p,p,s,s);}
+    for(let r=0;r<sz;r++)for(let c=0;c<sz;c++)if(m[r][c])ctx.fillRect(Math.floor(pad+c*cell),Math.floor(pad+r*cell),Math.ceil(cell),Math.ceil(cell));
+    if(logoImg){const s=52,p=(280-s)/2;ctx.fillStyle=bg;ctx.fillRect(p-4,p-4,s+8,s+8);ctx.drawImage(logoImg,p,p,s,s);}
 }
 function downloadQR(){const a=document.createElement('a');a.download='qr-studio-pro.png';a.href=document.getElementById('qr-canvas').toDataURL('image/png');a.click();}
 window.onload=renderQR;
