@@ -172,9 +172,14 @@ function handleLogo(input){if(input.files&&input.files.item(0)){const r=new File
 function renderQR(){
     let val="https://google.com";
     if(currentTab==='url')val=document.getElementById('qr-url').value||"https://google.com";
-    else if(currentTab==='whatsapp'){const c=document.getElementById('wa-country').value.replace(/[^0-9]/g,'');let n=document.getElementById('wa-num').value.replace(/[^0-9]/g,'');if(c&&n.startsWith('0'))n=n.substring(1);val=`https://wa.me{c}${n}?text=${encodeURIComponent(document.getElementById('wa-msg').value)}`;}
-    else if(currentTab==='wifi')val=`WIFI:T:WPA;S:${document.getElementById('wifi-ssid').value};P:${document.getElementById('wifi-pass').value};;`;
-    else if(currentTab==='email')val=`mailto:${document.getElementById('em-to').value}?subject=${encodeURIComponent(document.getElementById('em-sub').value)}`;
+    else if(currentTab==='whatsapp'){
+        const c=document.getElementById('wa-country').value.replace(/[^0-9]/g,'');
+        let n=document.getElementById('wa-num').value.replace(/[^0-9]/g,'');
+        if(c&&n.startsWith('0'))n=n.substring(1);
+        val='https://wa.me(document.getElementById('wa-msg').value);
+    }
+    else if(currentTab==='wifi')val='WIFI:T:WPA;S:'+document.getElementById('wifi-ssid').value+';P:'+document.getElementById('wifi-pass').value+';;';
+    else if(currentTab==='email')val='mailto:'+document.getElementById('em-to').value+'?subject='+encodeURIComponent(document.getElementById('em-sub').value);
     else if(currentTab==='text')val=document.getElementById('qr-text').value||"Hello";
 
     const m=QREngine.make(val, logoImg ? 2 : 0),sz=m.length,canvas=document.getElementById('qr-canvas'),ctx=canvas.getContext('2d');
