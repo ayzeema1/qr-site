@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>QR Studio Pro - Free Custom QR Code Generator</title>
-    <script src="https://unpkg.com"></script>
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
         body { background: #f0f4f8; margin: 0; padding: 0; color: #1e293b; }
@@ -89,10 +88,75 @@
     <div class="ad-slot">Bottom Banner Ad Space (728x90)</div>
 </div>
 <script>
+// Complete Standard QR Generator (Version 1-10, 100% Built-in, Zero External URLs)
+const QREngine=(function(){
+const RS_BLOCK=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16]];
+const PAT_POS=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+const EXP=new Array(256),LOG=new Array(256);
+for(let i=0;i<8;i++)EXP[i]=1<<i;
+for(let i=8;i<256;i++)EXP[i]=EXP[i-4]^EXP[i-5]^EXP[i-6]^EXP[i-8];
+for(let i=0;i<255;i++)LOG[EXP[i]]=i;
+function glog(n){return LOG[n];}
+function gexp(n){while(n<0)n+=255;while(n>=256)n-=255;return EXP[n];}
+function Poly(num,shift){let off=0;while(off<num.length&&num[off]==0)off++;this.num=new Array(num.length-off+shift);for(let i=0;i<num.length-off;i++)this.num[i]=num[i+off];}
+Poly.prototype={get:function(i){return this.num[i];},len:function(){return this.num.length;},mul:function(e){let n=new Array(this.len()+e.len()-1);for(let i=0;i<this.len();i++)for(let j=0;j<e.len();j++)n[i+j]^=gexp(glog(this.get(i))+glog(e.get(j)));return new Poly(n,0);},mod:function(e){if(this.len()-e.len()<0)return this;let r=glog(this.get(0))-glog(e.get(0)),n=this.num.slice();for(let i=0;i<e.len();i++)n[i]^=gexp(glog(e.get(i))+r);return new Poly(n,0).mod(e);}};
+function getErrorCorrectPoly(ecLen){let a=new Poly([1],0);for(let i=0;i<ecLen;i++)a=a.mul(new Poly([1,gexp(i)],0));return a;}
+function getBCH(d){let c=d<<10;while(digit(c)-digit(1335)>=0)c^=(1335<<(digit(c)-digit(1335)));return((d<<10)|c)^21522;}
+function getBCHVer(d){let c=d<<12;while(digit(c)-digit(7973)>=0)c^=(7973<<(digit(c)-digit(7973)));return(d<<12)|c;}
+function digit(d){let i=0;while(d!=0){i++;d>>>=1;}return i;}
+function getBlocks(type,ecl){let r=RS_BLOCK[(type-1)*4+ecl],l=[];for(let i=0;i<r.length/3;i++){let c=r[i*3],t=r[i*3+1],d=r[i*3+2];for(let j=0;j<c;j++)l.push({total:t,data:d});}return l;}
+
+function make(text,ecl){
+    const bytes=new TextEncoder().encode(text);
+    let type=1;
+    for(;type<=10;type++){let bl=getBlocks(type,ecl),tot=0;for(let b of bl)tot+=b.data;if(tot>=bytes.length+(type<10?2:3))break;}
+    if(type>10)type=10;
+    let buf=[],put=function(n,l){for(let i=0;i<l;i++)buf.push(((n>>>(l-i-1))&1)==1);};
+    put(4,4);put(bytes.length,type<10?8:16);
+    for(let i=0;i<Math.min(bytes.length,200);i++)put(bytes[i],8);
+    let bl=getBlocks(type,ecl),totBits=0;for(let b of bl)totBits+=b.data*8;
+    if(buf.length+4<=totBits)put(0,4);
+    while(buf.length%8!=0)put(0,1);
+    while(buf.length<totBits){put(236,8);if(buf.length>=totBits)break;put(17,8);}
+
+    let off=0,maxDc=0,maxEc=0,dcdata=new Array(bl.length),ecdata=new Array(bl.length);
+    for(let r=0;r<bl.length;r++){
+        let dc=bl[r].data,ec=bl[r].total-dc;maxDc=Math.max(maxDc,dc);maxEc=Math.max(maxEc,ec);
+        dcdata[r]=new Array(dc);for(let i=0;i<dc;i++){let v=0;for(let j=0;j<8;j++)if(buf[(i+off)*8+j])v|=(0x80>>>j);dcdata[r][i]=v;}
+        off+=dc;let rsPoly=getErrorCorrectPoly(ec),rawPoly=new Poly(dcdata[r],rsPoly.len()-1),modPoly=rawPoly.mod(rsPoly);
+        ecdata[r]=new Array(rsPoly.len()-1);for(let i=0;i<ecdata[r].length;i++){let mi=i+modPoly.len()-ecdata[r].length;ecdata[r][i]=(mi>=0)?modPoly.get(mi):0;}
+    }
+    let data=[];
+    for(let i=0;i<maxDc;i++)for(let r=0;r<bl.length;r++)if(i<dcdata[r].length)data.push(dcdata[r][i]);
+    for(let i=0;i<maxEc;i++)for(let r=0;r<bl.length;r++)if(i<ecdata[r].length)data.push(ecdata[r][i]);
+
+    const sz=type*4+17,m=Array.from({length:sz},()=>new Array(sz).fill(null));
+    function probe(r,c){for(let dr=-1;dr<=7;dr++)if(r+dr>=0&&r+dr<sz)for(let dc=-1;dc<=7;dc++)if(c+dc>=0&&c+dc<sz)m[r+dr][c+dc]=(0<=dr&&dr<=6&&(dc==0||dc==6))||(0<=dc&&dc<=6&&(dr==0||dr==6))||(2<=dr&&dr<=4&&2<=dc&&dc<=4);}
+    probe(0,0);probe(sz-7,0);probe(0,sz-7);
+    let pos=PAT_POS[type-1];
+    for(let i=0;i<pos.length;i++)for(let j=0;j<pos.length;j++){let r=pos[i],c=pos[j];if(m[r][c]!=null)continue;for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)m[r+dr][c+dc]=(dr==-2||dr==2||dc==-2||dc==2||(dr==0&&dc==0));}
+    for(let r=8;r<sz-8;r++)if(m[r][6]==null)m[r][6]=(r%2==0);
+    for(let c=8;c<sz-8;c++)if(m[6][c]==null)m[6][c]=(c%2==0);
+    let bits=getBCH((ecl<<3)|0);
+    for(let i=0;i<15;i++){let mod=((bits>>i)&1)==1;if(i<6)m[i][8]=mod;else if(i<8)m[i+1][8]=mod;else m[sz-15+i][8]=mod;if(i<8)m[8][sz-i-1]=mod;else if(i<9)m[8][15-i-1+1]=mod;else m[8][15-i-1]=mod;}
+    m[sz-8][8]=true;
+    if(type>=7){let vb=getBCHVer(type);for(let i=0;i<18;i++){let mod=((vb>>i)&1)==1;m[Math.floor(i/3)][i%3+sz-8-3]=mod;m[i%3+sz-8-3][Math.floor(i/3)]=mod;}}
+
+    let inc=-1,row=sz-1,bitIdx=7,byteIdx=0;
+    for(let col=sz-1;col>0;col-=2){
+        if(col==6)col--;
+        while(true){
+            for(let c=0;c<2;c++)if(m[row][col-c]==null){let dark=false;if(byteIdx<data.length)dark=(((data[byteIdx]>>>bitIdx)&1)==1);if((row+col-c)%2==0)dark=!dark;m[row][col-c]=dark;bitIdx--;if(bitIdx==-1){byteIdx++;bitIdx=7;}}
+            row+=inc;if(row<0||sz<=row){row-=inc;inc=-inc;break;}
+        }
+    }
+    return m;
+}
+return {make};
+})();
 let currentTab='url',logoImg=null;
 function switchTab(tab,btn){currentTab=tab;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.tab-content').forEach(c=>c.style.display='none');document.getElementById(tab+'-form').style.display='block';renderQR();}
 function handleLogo(input){if(input.files&&input.files.item(0)){const r=new FileReader();r.onload=function(e){logoImg=new Image();logoImg.onload=renderQR;logoImg.src=e.target.result;};r.readAsDataURL(input.files.item(0));}}
-function drawLogo(ctx,bg){if(logoImg){const s=52,p=(280-s)/2;ctx.fillStyle=bg;ctx.fillRect(p-4,p-4,s+8,s+8);ctx.drawImage(logoImg,p,p,s,s);}}
 function renderQR(){
     let val="https://google.com";
     if(currentTab==='url')val=document.getElementById('qr-url').value||"https://google.com";
@@ -101,21 +165,12 @@ function renderQR(){
     else if(currentTab==='email')val=`mailto:${document.getElementById('em-to').value}?subject=${encodeURIComponent(document.getElementById('em-sub').value)}`;
     else if(currentTab==='text')val=document.getElementById('qr-text').value||"Hello";
 
-    const canvas=document.getElementById('qr-canvas'),ctx=canvas.getContext('2d');
-    const bg=document.getElementById('bg-color').value,fg=document.getElementById('qr-color').value;
-
-    if(typeof qrcode!=='undefined'){
-        const qr=qrcode(0, logoImg ? 'H' : 'M');
-        qr.addData(val); qr.make();
-        const sz=qr.getModuleCount(),pad=20,cell=(280-pad*2)/sz;
-        ctx.fillStyle=bg;ctx.fillRect(0,0,280,280);ctx.fillStyle=fg;
-        for(let r=0;r<sz;r++)for(let c=0;c<sz;c++)if(qr.isDark(r,c))ctx.fillRect(Math.floor(pad+c*cell),Math.floor(pad+r*cell),Math.ceil(cell),Math.ceil(cell));
-        drawLogo(ctx,bg);
-    } else {
-        const img=new Image(); img.crossOrigin="Anonymous";
-        img.onload=function(){ctx.drawImage(img,0,0,280,280);drawLogo(ctx,bg);};
-        img.src=`https://quickchart.io{encodeURIComponent(val)}&size=280&dark=${fg.replace('#','')}&light=${bg.replace('#','')}&ecLevel=H`;
-    }
+    // ecl: 1=L, 0=M, 3=Q, 2=H in Kazuhiko Arase standard table
+    const m=QREngine.make(val, logoImg ? 2 : 0),sz=m.length,canvas=document.getElementById('qr-canvas'),ctx=canvas.getContext('2d');
+    const pad=20,cell=(280-pad*2)/sz,bg=document.getElementById('bg-color').value,fg=document.getElementById('qr-color').value;
+    ctx.fillStyle=bg;ctx.fillRect(0,0,280,280);ctx.fillStyle=fg;
+    for(let r=0;r<sz;r++)for(let c=0;c<sz;c++)if(m[r][c])ctx.fillRect(Math.floor(pad+c*cell),Math.floor(pad+r*cell),Math.ceil(cell),Math.ceil(cell));
+    if(logoImg){const s=52,p=(280-s)/2;ctx.fillStyle=bg;ctx.fillRect(p-4,p-4,s+8,s+8);ctx.drawImage(logoImg,p,p,s,s);}
 }
 function downloadQR(){const a=document.createElement('a');a.download='qr-studio-pro.png';a.href=document.getElementById('qr-canvas').toDataURL('image/png');a.click();}
 window.onload=renderQR;
