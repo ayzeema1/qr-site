@@ -88,9 +88,20 @@
     <div class="ad-slot">Bottom Banner Ad Space (728x90)</div>
 </div>
 <script>
-// Complete Standard QR Generator (Version 1-10, 100% Built-in, Zero External URLs)
 const QREngine=(function(){
-const RS_BLOCK=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16]];
+// Fixed RS_BLOCK in exact [M=0, L=1, H=2, Q=3] order
+const RS_BLOCK=[
+[1,26,16],[1,26,19],[1,26,9],[1,26,13],
+[1,44,28],[1,44,34],[1,44,16],[1,44,22],
+[1,70,44],[1,70,55],[2,35,13],[2,35,17],
+[2,50,32],[1,100,80],[4,25,9],[2,50,24],
+[2,67,43],[1,134,108],[2,33,11,2,34,12],[2,33,15,2,34,16],
+[4,43,27],[2,86,68],[4,43,15],[4,43,19],
+[4,49,31],[2,98,78],[4,39,13,1,40,14],[2,32,14,4,33,15],
+[2,60,38,2,61,39],[2,121,97],[4,40,14,2,41,15],[4,40,18,2,41,19],
+[3,58,36,2,59,37],[2,146,116],[4,36,12,4,37,13],[4,36,16,4,37,17],
+[4,69,43,1,70,44],[2,86,68,2,87,69],[6,43,15,2,44,16],[6,43,19,2,44,20]
+];
 const PAT_POS=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
 const EXP=new Array(256),LOG=new Array(256);
 for(let i=0;i<8;i++)EXP[i]=1<<i;
@@ -154,6 +165,7 @@ function make(text,ecl){
 }
 return {make};
 })();
+
 let currentTab='url',logoImg=null;
 function switchTab(tab,btn){currentTab=tab;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.tab-content').forEach(c=>c.style.display='none');document.getElementById(tab+'-form').style.display='block';renderQR();}
 function handleLogo(input){if(input.files&&input.files.item(0)){const r=new FileReader();r.onload=function(e){logoImg=new Image();logoImg.onload=renderQR;logoImg.src=e.target.result;};r.readAsDataURL(input.files.item(0));}}
@@ -165,7 +177,6 @@ function renderQR(){
     else if(currentTab==='email')val=`mailto:${document.getElementById('em-to').value}?subject=${encodeURIComponent(document.getElementById('em-sub').value)}`;
     else if(currentTab==='text')val=document.getElementById('qr-text').value||"Hello";
 
-    // ecl: 1=L, 0=M, 3=Q, 2=H in Kazuhiko Arase standard table
     const m=QREngine.make(val, logoImg ? 2 : 0),sz=m.length,canvas=document.getElementById('qr-canvas'),ctx=canvas.getContext('2d');
     const pad=20,cell=(280-pad*2)/sz,bg=document.getElementById('bg-color').value,fg=document.getElementById('qr-color').value;
     ctx.fillStyle=bg;ctx.fillRect(0,0,280,280);ctx.fillStyle=fg;
