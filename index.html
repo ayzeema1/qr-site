@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Studio Pro - Free Custom QR Code Generator</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: #f0f4f8; margin: 0; padding: 0; color: #1e293b; }
+        .navbar { background: #0f172a; color: #fff; padding: 15px; text-align: center; font-size: 20px; font-weight: 700; }
+        .navbar span { color: #38bdf8; }
+        .container { max-width: 960px; margin: 25px auto; background: #fff; padding: 30px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); }
+        h1 { text-align: center; margin: 0 0 8px 0; font-size: 26px; }
+        p.subtitle { text-align: center; color: #64748b; margin: 0 0 20px 0; font-size: 14px; }
+        .ad-slot { background: #f8fafc; border: 1px dashed #cbd5e1; text-align: center; padding: 15px; margin: 15px 0; color: #94a3b8; font-size: 13px; border-radius: 8px; }
+        .grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 30px; }
+        @media(max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+        .tab { flex: 1; padding: 10px 6px; background: #e2e8f0; color: #334155; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; }
+        .tab.active { background: #2563eb; color: #fff; }
+        .form-group { margin-bottom: 14px; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 13px; }
+        input[type="text"], input[type="tel"], input[type="email"], textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+        .phone-group { display: flex; gap: 8px; }
+        .phone-group input[list] { width: 48%; background: #f8fafc; }
+        .phone-group input[type="tel"] { width: 52%; }
+        .colors { display: flex; gap: 15px; }
+        .colors div { flex: 1; }
+        input[type="color"] { width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; }
+        .preview-box { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; }
+        #qr-canvas { border: 10px solid #fff; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); margin-bottom: 18px; background: #fff; }
+        .btn-download { background: #16a34a; color: #fff; border: none; padding: 13px 20px; font-size: 15px; border-radius: 8px; cursor: pointer; font-weight: 700; width: 100%; }
+    </style>
+</head>
+<body>
+<div class="navbar">QR Studio <span>Pro</span></div>
+<div class="container">
+    <h1>Free Custom QR Code Generator</h1>
+    <p class="subtitle">Create High-Resolution QR Codes with Logo & Colors • 100% Free Forever</p>
+    <div class="ad-slot">Top Banner Ad Space (728x90)</div>
+    <div class="grid">
+        <div>
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('url', this)">Website</button>
+                <button class="tab" onclick="switchTab('whatsapp', this)">WhatsApp</button>
+                <button class="tab" onclick="switchTab('wifi', this)">Wi-Fi</button>
+                <button class="tab" onclick="switchTab('email', this)">Email</button>
+                <button class="tab" onclick="switchTab('text', this)">Text</button>
+            </div>
+            <div id="url-form" class="tab-content">
+                <div class="form-group"><label>Website URL</label><input type="text" id="qr-url" value="https://google.com" oninput="renderQR()"></div>
+            </div>
+            <div id="whatsapp-form" class="tab-content" style="display:none;">
+                <div class="form-group">
+                    <label>Country Code & WhatsApp Number</label>
+                    <div class="phone-group">
+                        <input list="countries" id="wa-country" placeholder="Search Country (+Code)" oninput="renderQR()">
+                        <datalist id="countries">
+                            <option value="+1 (United States)"><option value="+44 (United Kingdom)"><option value="+1 (Canada)"><option value="+61 (Australia)"><option value="+971 (UAE)"><option value="+966 (Saudi Arabia)"><option value="+92 (Pakistan)"><option value="+91 (India)"><option value="+49 (Germany)"><option value="+33 (France)"><option value="+90 (Turkey)"><option value="+60 (Malaysia)"><option value="+65 (Singapore)"><option value="+880 (Bangladesh)"><option value="+974 (Qatar)"><option value="+965 (Kuwait)">
+                        </datalist>
+                        <input type="tel" id="wa-num" placeholder="Enter Phone Number" oninput="renderQR()">
+                    </div>
+                </div>
+                <div class="form-group"><label>Pre-filled Message</label><input type="text" id="wa-msg" placeholder="Hello!" oninput="renderQR()"></div>
+            </div>
+            <div id="wifi-form" class="tab-content" style="display:none;">
+                <div class="form-group"><label>Wi-Fi Name (SSID)</label><input type="text" id="wifi-ssid" placeholder="MyWiFi" oninput="renderQR()"></div>
+                <div class="form-group"><label>Wi-Fi Password</label><input type="text" id="wifi-pass" placeholder="Password" oninput="renderQR()"></div>
+            </div>
+            <div id="email-form" class="tab-content" style="display:none;">
+                <div class="form-group"><label>Email Address</label><input type="email" id="em-to" placeholder="name@example.com" oninput="renderQR()"></div>
+                <div class="form-group"><label>Subject</label><input type="text" id="em-sub" placeholder="Hello" oninput="renderQR()"></div>
+            </div>
+            <div id="text-form" class="tab-content" style="display:none;">
+                <div class="form-group"><label>Plain Text</label><textarea id="qr-text" rows="3" placeholder="Type text..." oninput="renderQR()"></textarea></div>
+            </div>
+            <div class="form-group colors">
+                <div><label>QR Color</label><input type="color" id="qr-color" value="#2563eb" onchange="renderQR()"></div>
+                <div><label>Background Color</label><input type="color" id="bg-color" value="#ffffff" onchange="renderQR()"></div>
+            </div>
+            <div class="form-group"><label>Upload Center Logo (Optional)</label><input type="file" id="qr-logo" accept="image/*" onchange="handleLogo(this)"></div>
+        </div>
+        <div class="preview-box">
+            <canvas id="qr-canvas" width="280" height="280"></canvas>
+            <button class="btn-download" onclick="downloadQR()">Download High-Quality PNG</button>
+        </div>
+    </div>
+    <div class="ad-slot">Bottom Banner Ad Space (728x90)</div>
+</div>
+<script>
+let currentTab = 'url', logoImg = null;
+function switchTab(tab, btn) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+    document.getElementById(tab + '-form').style.display = 'block';
+    renderQR();
+}
+function handleLogo(input) {
+    if (input.files && input.files.item(0)) {
+        const reader = new FileReader();
+        reader.onload = function(e) { logoImg = new Image(); logoImg.onload = renderQR; logoImg.src = e.target.result; };
+        reader.readAsDataURL(input.files.item(0));
+    }
+}
+function renderQR() {
+    let val = "https://google.com";
+    if (currentTab === 'url') val = document.getElementById('qr-url').value || "https://google.com";
+    else if (currentTab === 'whatsapp') {
+        const code = document.getElementById('wa-country').value.replace(/[^0-9]/g, '');
+        let num = document.getElementById('wa-num').value.replace(/[^0-9]/g, '');
+        if (code && num.startsWith('0')) num = num.substring(1);
+        val = `https://wa.me{code}${num}?text=${encodeURIComponent(document.getElementById('wa-msg').value)}`;
+    } else if (currentTab === 'wifi') val = `WIFI:T:WPA;S:${document.getElementById('wifi-ssid').value};P:${document.getElementById('wifi-pass').value};;`;
+    else if (currentTab === 'email') val = `mailto:${document.getElementById('em-to').value}?subject=${encodeURIComponent(document.getElementById('em-sub').value)}`;
+    else if (currentTab === 'text') val = document.getElementById('qr-text').value || "Hello";
+
+    const canvas = document.getElementById('qr-canvas');
+    const bg = document.getElementById('bg-color').value;
+    QRCode.toCanvas(canvas, val, {
+        width: 280,
+        margin: 2,
+        errorCorrectionLevel: 'H',
+        color: { dark: document.getElementById('qr-color').value, light: bg }
+    }, function() {
+        if (logoImg) {
+            const ctx = canvas.getContext('2d');
+            const s = 60, p = (280 - s) / 2;
+            ctx.fillStyle = bg;
+            ctx.fillRect(p - 4, p - 4, s + 8, s + 8);
+            ctx.drawImage(logoImg, p, p, s, s);
+        }
+    });
+}
+function downloadQR() {
+    const link = document.createElement('a');
+    link.download = 'qr-studio-pro.png';
+    link.href = document.getElementById('qr-canvas').toDataURL('image/png');
+    link.click();
+}
+window.onload = renderQR;
+</script>
+</body>
+</html>
